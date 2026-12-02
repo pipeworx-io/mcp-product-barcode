@@ -1,0 +1,158 @@
+[
+  {
+    "name": "product_barcode_lookup",
+    "description": "Look up any retail product by barcode (UPC-A, EAN-13, EAN-8, GTIN-14) and get its name, brand, category, image and size, with the answering source named. Checks the open product databases first (Open Food Facts, Open Beauty Facts, Open Pet Food Facts, Open Products Facts), then UPCitemdb for general merchandise such as electronics, toys, tools and household goods. The GTIN check digit is validated before any lookup. Use for \"what product is barcode 885909950805\", identifying a scanned UPC, or enriching a product list with brand and category.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "barcode": {
+          "type": "string",
+          "description": "Barcode digits: UPC-A (12), EAN-13, EAN-8 or GTIN-14. Spaces and dashes are ignored. Example: \"885909950805\" (an Apple phone) or \"3017620422003\" (a spread)."
+        },
+        "sources": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "open_only",
+            "upcitemdb_only"
+          ],
+          "description": "auto (default): open databases first, UPCitemdb only if none has the code. open_only: never call UPCitemdb. upcitemdb_only: skip the open databases."
+        },
+        "_apiKey": {
+          "type": "string",
+          "description": "A UPCitemdb paid-plan key (user_key) from https://devs.upcitemdb.com/. Without it the free trial endpoint is used, which allows 100 lookups a day per IP; with it the lookup uses your own plan quota."
+        }
+      },
+      "required": [
+        "barcode"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "found": {
+          "type": "boolean",
+          "description": "True when a source returned a product record for this barcode."
+        },
+        "barcode": {
+          "type": "string",
+          "description": "The barcode as sent, digits only."
+        },
+        "gtin14": {
+          "type": "string",
+          "description": "The barcode normalised to 14 digits."
+        },
+        "format": {
+          "type": "string",
+          "description": "UPC-A, EAN-13, EAN-8 or GTIN-14, from the digit count."
+        },
+        "check_digit_valid": {
+          "type": "boolean",
+          "description": "Whether the GTIN mod-10 check digit is correct. An invalid code is never sent upstream."
+        },
+        "source": {
+          "type": "string",
+          "description": "Which database answered: openfoodfacts, openbeautyfacts, openpetfoodfacts, openproductsfacts or upcitemdb. Absent when found is false."
+        },
+        "source_name": {
+          "type": "string",
+          "description": "Display name of the answering source."
+        },
+        "source_url": {
+          "type": "string",
+          "description": "Page for this barcode at the answering source."
+        },
+        "product_type": {
+          "type": "string",
+          "description": "What the answering database covers: food, beauty and personal care, pet food, general products, or general merchandise (UPCitemdb)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Product name or title."
+        },
+        "brand": {
+          "type": "string",
+          "description": "Brand or manufacturer."
+        },
+        "category": {
+          "type": "string",
+          "description": "Category as the source states it (UPCitemdb gives a \">\" separated path)."
+        },
+        "image": {
+          "type": "string",
+          "description": "URL of a product image."
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "More image URLs when the source lists several."
+        },
+        "size": {
+          "type": "string",
+          "description": "Pack size or quantity text when the source has it."
+        },
+        "description": {
+          "type": "string",
+          "description": "Longer description when the source has one (UPCitemdb)."
+        },
+        "model": {
+          "type": "string",
+          "description": "Manufacturer model number when the source has it (UPCitemdb)."
+        },
+        "sources_checked": {
+          "type": "array",
+          "description": "Every source asked, in order, with its outcome: hit, not_found, skipped, rate_limited or error.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "Source id."
+              },
+              "outcome": {
+                "type": "string",
+                "description": "hit, not_found, skipped, rate_limited or error."
+              },
+              "note": {
+                "type": "string",
+                "description": "Detail for non-hit outcomes."
+              }
+            }
+          }
+        },
+        "upcitemdb_quota": {
+          "type": "object",
+          "description": "UPCitemdb rate-limit headers, present when UPCitemdb was called.",
+          "properties": {
+            "limit": {
+              "type": "number",
+              "description": "Requests allowed in the window."
+            },
+            "remaining": {
+              "type": "number",
+              "description": "Requests left in the window."
+            },
+            "reset_unix": {
+              "type": "number",
+              "description": "When the window resets, unix seconds."
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "description": "When found is false: invalid_barcode, not_found, upstream_rate_limited or upstream_error."
+        },
+        "hint": {
+          "type": "string",
+          "description": "When found is false: what to do next."
+        }
+      },
+      "required": [
+        "found",
+        "barcode"
+      ]
+    }
+  }
+]
